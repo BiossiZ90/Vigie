@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vigie — Dashboard SSH</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;600;700;800&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0d12;
+      --surface: #111520;
+      --surface2: #161c2a;
+      --border: rgba(0, 200, 120, 0.15);
+      --border2: rgba(0, 200, 120, 0.3);
+      --green: #00c878;
+      --green-dim: rgba(0, 200, 120, 0.12);
+      --red: #ff4d4d;
+      --red-dim: rgba(255, 77, 77, 0.12);
+      --amber: #f5a623;
+      --amber-dim: rgba(245, 166, 35, 0.12);
+      --blue: #3b9eff;
+      --blue-dim: rgba(59, 158, 255, 0.12);
+      --text: #e8edf5;
+      --text-muted: #6b7a96;
+      --mono: 'Share Tech Mono', monospace;
+      --sans: 'Syne', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    /* TOP BAR */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--green-dim);
+      border: 1px solid var(--green);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-icon svg { width: 18px; height: 18px; }
+
+    .logo-text {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--green);
+      letter-spacing: 0.08em;
+    }
+
+    .logo-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .time-display {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* MAIN */
+    .main {
+      padding: 1.5rem 2rem;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* STAT CARDS */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+
+    .stat-card.green::before { background: var(--green); }
+    .stat-card.red::before { background: var(--red); }
+    .stat-card.amber::before { background: var(--amber); }
+    .stat-card.blue::before { background: var(--blue); }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-family: var(--mono);
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .stat-card.green .stat-value { color: var(--green); }
+    .stat-card.red .stat-value { color: var(--red); }
+    .stat-card.amber .stat-value { color: var(--amber); }
+    .stat-card.blue .stat-value { color: var(--blue); }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+
+    /* GRID 2 COL */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    /* IP TABLE */
+    .ip-table { width: 100%; border-collapse: collapse; }
+
+    .ip-table th {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      text-align: left;
+      padding: 0 0 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ip-table td {
+      padding: 10px 0;
+      font-family: var(--mono);
+      font-size: 13px;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+    }
+
+    .ip-table tr:last-child td { border-bottom: none; }
+
+    .threat-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-family: var(--mono);
+      letter-spacing: 0.05em;
+    }
+
+    .threat-high { background: var(--red-dim); color: var(--red); border: 1px solid rgba(255,77,77,0.3); }
+    .threat-med { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245,166,35,0.3); }
+    .threat-low { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(59,158,255,0.3); }
+
+    .blocked-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-family: var(--mono);
+    }
+
+    .blocked { background: var(--red-dim); color: var(--red); }
+    .active { background: var(--amber-dim); color: var(--amber); }
+    .safe { background: var(--green-dim); color: var(--green); }
+
+    /* ALERTS */
+    .alert-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .alert-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px;
+      background: var(--surface2);
+      border-radius: 8px;
+      border-left: 3px solid transparent;
+    }
+
+    .alert-item.danger { border-left-color: var(--red); }
+    .alert-item.warning { border-left-color: var(--amber); }
+    .alert-item.info { border-left-color: var(--blue); }
+
+    .alert-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+    }
+
+    .alert-item.danger .alert-icon { background: var(--red-dim); color: var(--red); }
+    .alert-item.warning .alert-icon { background: var(--amber-dim); color: var(--amber); }
+    .alert-item.info .alert-icon { background: var(--blue-dim); color: var(--blue); }
+
+    .alert-msg { font-size: 13px; color: var(--text); line-height: 1.5; }
+    .alert-time { font-size: 11px; color: var(--text-muted); font-family: var(--mono); margin-top: 2px; }
+
+    /* CHART BAR */
+    .chart-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 120px;
+      padding-top: 10px;
+    }
+
+    .bar-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .bar {
+      width: 100%;
+      border-radius: 4px 4px 0 0;
+      min-height: 4px;
+      transition: height 0.3s ease;
+    }
+
+    .bar-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+
+    /* MAP PLACEHOLDER */
+    .map-placeholder {
+      background: var(--surface2);
+      border-radius: 8px;
+      height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+      border: 1px dashed var(--border2);
+    }
+
+    .map-placeholder-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+
+    /* BOTTOM GRID */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1rem;
+    }
+
+    /* FOOTER */
+    .footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      margin-top: 1rem;
+    }
+
+    @media (max-width: 900px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: 1fr; }
+      .main { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M9 1L2 5v4c0 4 3.1 7.7 7 8.9C12.9 16.7 16 13 16 9V5L9 1z" stroke="#00c878" stroke-width="1.5" fill="none"/>
+        <circle cx="9" cy="9" r="2" fill="#00c878"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-text">VIGIE</div>
+      <div class="logo-sub">Surveillance SSH</div>
+    </div>
+  </div>
+  <div class="status-bar">
+    <div class="pulse"></div>
+    <span style="color: #00c878;">Système actif</span>
+    <span style="color: #6b7a96; margin: 0 8px;">|</span>
+    <span class="time-display" id="clock">--:--:--</span>
+  </div>
+</header>
+
+<main class="main">
+
+  <div class="stats-grid">
+    <div class="stat-card green">
+      <div class="stat-label">Tentatives détectées</div>
+      <div class="stat-value" id="total-attacks">247</div>
+      <div class="stat-sub">aujourd'hui</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-label">IPs bloquées</div>
+      <div class="stat-value" id="blocked-ips">38</div>
+      <div class="stat-sub">automatiquement</div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-label">Alertes actives</div>
+      <div class="stat-value" id="active-alerts">5</div>
+      <div class="stat-sub">en surveillance</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-label">Pays détectés</div>
+      <div class="stat-value">12</div>
+      <div class="stat-sub">origines différentes</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+
+    <div class="panel">
+      <div class="panel-title">
+        <div class="panel-title-dot"></div>
+        Activité des dernières 8h
+      </div>
+      <div class="chart-bars" id="chart-bars"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <div class="panel-title-dot" style="background: var(--red);"></div>
+        Alertes récentes
+      </div>
+      <div class="alert-list">
+        <div class="alert-item danger">
+          <div class="alert-icon">!</div>
+          <div>
+            <div class="alert-msg">Bruteforce SSH détecté — 192.168.1.47</div>
+            <div class="alert-time">il y a 2 min — 23 tentatives</div>
+          </div>
+        </div>
+        <div class="alert-item warning">
+          <div class="alert-icon">~</div>
+          <div>
+            <div class="alert-msg">IP suspecte — 45.33.32.156 (Chine)</div>
+            <div class="alert-time">il y a 11 min — 8 tentatives</div>
+          </div>
+        </div>
+        <div class="alert-item warning">
+          <div class="alert-icon">~</div>
+          <div>
+            <div class="alert-msg">Scan de ports détecté — 10.0.0.23</div>
+            <div class="alert-time">il y a 28 min</div>
+          </div>
+        </div>
+        <div class="alert-item info">
+          <div class="alert-icon">i</div>
+          <div>
+            <div class="alert-msg">Connexion inhabituelle — nouveau pays</div>
+            <div class="alert-time">il y a 1h 04 min — Russie</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="grid-3">
+
+    <div class="panel">
+      <div class="panel-title">
+        <div class="panel-title-dot" style="background: var(--amber);"></div>
+        IPs suspectes
+      </div>
+      <table class="ip-table">
+        <thead>
+          <tr>
+            <th>Adresse IP</th>
+            <th>Pays</th>
+            <th>Tentatives</th>
+            <th>Menace</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>192.168.1.47</td>
+            <td style="color: var(--text-muted);">Inconnu</td>
+            <td style="color: var(--red);">23</td>
+            <td><span class="threat-badge threat-high">ÉLEVÉE</span></td>
+            <td><span class="blocked-badge blocked">BLOQUÉE</span></td>
+          </tr>
+          <tr>
+            <td>45.33.32.156</td>
+            <td style="color: var(--text-muted);">CN</td>
+            <td style="color: var(--amber);">8</td>
+            <td><span class="threat-badge threat-med">MOYENNE</span></td>
+            <td><span class="blocked-badge active">ACTIVE</span></td>
+          </tr>
+          <tr>
+            <td>185.220.101.3</td>
+            <td style="color: var(--text-muted);">RU</td>
+            <td style="color: var(--amber);">6</td>
+            <td><span class="threat-badge threat-med">MOYENNE</span></td>
+            <td><span class="blocked-badge active">ACTIVE</span></td>
+          </tr>
+          <tr>
+            <td>103.152.36.4</td>
+            <td style="color: var(--text-muted);">BR</td>
+            <td style="color: var(--text);">3</td>
+            <td><span class="threat-badge threat-low">FAIBLE</span></td>
+            <td><span class="blocked-badge safe">SURVEILLÉE</span></td>
+          </tr>
+          <tr>
+            <td>91.108.4.152</td>
+            <td style="color: var(--text-muted);">DE</td>
+            <td style="color: var(--text);">2</td>
+            <td><span class="threat-badge threat-low">FAIBLE</span></td>
+            <td><span class="blocked-badge safe">SURVEILLÉE</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <div class="panel-title-dot" style="background: var(--blue);"></div>
+        Carte des attaques
+      </div>
+      <div class="map-placeholder">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="18" stroke="#3b9eff" stroke-width="1" stroke-dasharray="4 2"/>
+          <path d="M6 20 Q10 14 20 20 Q30 26 34 20" stroke="#3b9eff" stroke-width="1" fill="none"/>
+          <path d="M20 2 Q22 10 20 20 Q18 30 20 38" stroke="#3b9eff" stroke-width="1" fill="none"/>
+          <circle cx="28" cy="12" r="3" fill="#ff4d4d" opacity="0.8"/>
+          <circle cx="14" cy="24" r="2" fill="#f5a623" opacity="0.8"/>
+          <circle cx="32" cy="22" r="2" fill="#f5a623" opacity="0.8"/>
+          <circle cx="20" cy="20" r="2" fill="#00c878"/>
+        </svg>
+        <div class="map-placeholder-text">Géolocalisation en développement</div>
+        <div class="map-placeholder-text" style="font-size:10px; opacity:0.5;">Prochaine version</div>
+      </div>
+
+      <div style="margin-top: 1rem;">
+        <div class="panel-title" style="margin-bottom: 0.75rem;">
+          <div class="panel-title-dot" style="background: var(--green);"></div>
+          Top origines
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 12px;">
+            <span style="color: var(--text-muted);">Chine</span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 80px; height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden;">
+                <div style="width: 65%; height: 100%; background: var(--red); border-radius: 2px;"></div>
+              </div>
+              <span>38%</span>
+            </div>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 12px;">
+            <span style="color: var(--text-muted);">Russie</span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 80px; height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden;">
+                <div style="width: 40%; height: 100%; background: var(--amber); border-radius: 2px;"></div>
+              </div>
+              <span>24%</span>
+            </div>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 12px;">
+            <span style="color: var(--text-muted);">Brésil</span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 80px; height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden;">
+                <div style="width: 20%; height: 100%; background: var(--blue); border-radius: 2px;"></div>
+              </div>
+              <span>12%</span>
+            </div>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 12px;">
+            <span style="color: var(--text-muted);">Autres</span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 80px; height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden;">
+                <div style="width: 26%; height: 100%; background: var(--text-muted); border-radius: 2px;"></div>
+              </div>
+              <span>26%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="footer">
+  VIGIE v0.1 — Système de surveillance SSH — BiossiZ90 &copy; 2026
+</footer>
+
+<script>
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent = now.toLocaleTimeString('fr-FR');
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  const hours = ['00h','01h','02h','03h','04h','05h','06h','07h'];
+  const values = [12, 45, 8, 67, 23, 89, 34, 52];
+  const max = Math.max(...values);
+  const container = document.getElementById('chart-bars');
+  hours.forEach((h, i) => {
+    const pct = Math.round((values[i] / max) * 100);
+    const color = values[i] > 60 ? 'var(--red)' : values[i] > 30 ? 'var(--amber)' : 'var(--green)';
+    container.innerHTML += `
+      <div class="bar-wrap">
+        <div class="bar" style="height: ${pct}%; background: ${color};"></div>
+        <div class="bar-label">${h}</div>
+      </div>`;
+  });
+
+  let count = 247;
+  setInterval(() => {
+    if (Math.random() > 0.7) {
+      count++;
+      document.getElementById('total-attacks').textContent = count;
+    }
+  }, 3000);
+</script>
+
+</body>
+</html>
