@@ -478,47 +478,13 @@
           <tr>
             <th>Adresse IP</th>
             <th>Pays</th>
-            <th>Tentatives</th>
-            <th>Menace</th>
-            <th>Statut</th>
+            <th>Ce qui s'est passé</th>
+            <th>Niveau de danger</th>
+            <th>Action prise</th>
           </tr>
         </thead>
-        <tbody>
-          <tr>
-            <td>192.168.1.47</td>
-            <td style="color: var(--text-muted);">Inconnu</td>
-            <td style="color: var(--red);">23</td>
-            <td><span class="threat-badge threat-high">ÉLEVÉE</span></td>
-            <td><span class="blocked-badge blocked">BLOQUÉE</span></td>
-          </tr>
-          <tr>
-            <td>45.33.32.156</td>
-            <td style="color: var(--text-muted);">CN</td>
-            <td style="color: var(--amber);">8</td>
-            <td><span class="threat-badge threat-med">MOYENNE</span></td>
-            <td><span class="blocked-badge active">ACTIVE</span></td>
-          </tr>
-          <tr>
-            <td>185.220.101.3</td>
-            <td style="color: var(--text-muted);">RU</td>
-            <td style="color: var(--amber);">6</td>
-            <td><span class="threat-badge threat-med">MOYENNE</span></td>
-            <td><span class="blocked-badge active">ACTIVE</span></td>
-          </tr>
-          <tr>
-            <td>103.152.36.4</td>
-            <td style="color: var(--text-muted);">BR</td>
-            <td style="color: var(--text);">3</td>
-            <td><span class="threat-badge threat-low">FAIBLE</span></td>
-            <td><span class="blocked-badge safe">SURVEILLÉE</span></td>
-          </tr>
-          <tr>
-            <td>91.108.4.152</td>
-            <td style="color: var(--text-muted);">DE</td>
-            <td style="color: var(--text);">2</td>
-            <td><span class="threat-badge threat-low">FAIBLE</span></td>
-            <td><span class="blocked-badge safe">SURVEILLÉE</span></td>
-          </tr>
+        <tbody id="ip-tbody">
+
         </tbody>
       </table>
     </div>
@@ -627,6 +593,24 @@ async function fetchData() {
     document.getElementById('total-attacks').textContent = data.total_tentatives;
     document.getElementById('blocked-ips').textContent = data.ips_bloquees;
     document.getElementById('active-alerts').textContent = data.alertes_actives;
+
+    const tbody = document.getElementById('ip-tbody');
+    tbody.innerHTML = '';
+    data.ips_suspectes.forEach(item => {
+      const tentatives = item.tentatives;
+      const danger = tentatives >= 10 ? 'threat-high' : tentatives >= 5 ? 'threat-med' : 'threat-low';
+      const dangerTexte = tentatives >= 10 ? '🔴 Danger élevé' : tentatives >= 5 ? '🟠 Suspect' : '🟡 À surveiller';
+      const statut = tentatives >= 5 ? 'blocked' : 'safe';
+      const statutTexte = tentatives >= 5 ? '🚫 Bloquée automatiquement' : '👁️ En surveillance';
+      const explication = `A tenté de se connecter ${tentatives} fois sans succès`;
+      tbody.innerHTML += `<tr>
+        <td style="font-family:var(--mono)">${item.ip}</td>
+        <td style="color:var(--text-muted)">Inconnu</td>
+        <td style="color:var(--text)">${explication}</td>
+        <td><span class="threat-badge ${danger}">${dangerTexte}</span></td>
+        <td><span class="blocked-badge ${statut}">${statutTexte}</span></td>
+      </tr>`;
+    });
   } catch(e) {
     console.log("API non disponible");
   }
