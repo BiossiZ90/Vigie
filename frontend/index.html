@@ -618,13 +618,23 @@
       </div>`;
   });
 
-  let count = 247;
-  setInterval(() => {
-    if (Math.random() > 0.7) {
-      count++;
-      document.getElementById('total-attacks').textContent = count;
-    }
-  }, 3000);
+  const API_URL = "https://habitant-dosage-aroma.ngrok-free.dev";
+
+async function fetchData() {
+  try {
+    const res = await fetch(API_URL, { headers: { "ngrok-skip-browser-warning": "1" } });
+    const data = await res.json();
+    document.getElementById('total-attacks').textContent = data.total_tentatives;
+    document.getElementById('blocked-ips').textContent = data.ips_bloquees;
+    document.getElementById('active-alerts').textContent = data.alertes_actives;
+  } catch(e) {
+    console.log("API non disponible");
+  }
+}
+
+fetchData();
+setInterval(fetchData, 10000);
+
 </script>
 
 </body>
